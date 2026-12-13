@@ -9,6 +9,7 @@ on:
   push:
     branches:
       - master
+      - feature/xdrive
 
 permissions:
   contents: read
