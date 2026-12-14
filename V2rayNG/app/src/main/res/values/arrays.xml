@@ -34,6 +34,7 @@
 
     <string-array name="xdrive_service" translatable="false">
         <item>google-drive</item>
+        <item>yandex-disk</item>
         <item>s3</item>
         <item>template</item>
         <item>local</item>

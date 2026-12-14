@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - master
+      - feature/xdrive
   pull_request:
     branches:
       - master
@@ -38,26 +39,36 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Fetch AndroidLibXrayLite tag
+      # libv2ray.aar is built from the AndroidLibXrayLite submodule (pvk0 fork with the
+      # patched Xray-core) instead of being downloaded from 2dust releases
+      - name: Install NDK
         run: |
-          pushd ${{ github.workspace }}/AndroidLibXrayLite
-          # Same rule as build.yml: the downloaded aar must be the release for
-          # the submodule commit, not the nearest older tag.
-          if ! CURRENT_TAG=$(git describe --tags --exact-match 2>/dev/null); then
-            echo "::error::AndroidLibXrayLite is at $(git rev-parse --short HEAD), which is not a tagged release, so there is no aar that matches it. Tag and release it first."
-            exit 1
-          fi
-          echo "Current tag in this repo: $CURRENT_TAG"
-          echo "CURRENT_TAG=$CURRENT_TAG" >> $GITHUB_ENV
-          popd
+          echo "y" | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager \
+            --channel=0 \
+            --install "ndk;30.0.16248370"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370" >> $GITHUB_ENV
 
-      - name: Download libv2ray
-        uses: robinraju/release-downloader@v1.13
+      - name: Setup Golang
+        uses: actions/setup-go@v6
         with:
-          repository: '2dust/AndroidLibXrayLite'
-          tag: ${{ env.CURRENT_TAG }}
-          fileName: 'libv2ray.aar'
-          out-file-path: V2rayNG/app/libs/
+          go-version-file: 'AndroidLibXrayLite/go.mod'
+          cache-dependency-path: 'AndroidLibXrayLite/go.sum'
+
+      - name: Build libv2ray
+        run: |
+          cd ${{ github.workspace }}/AndroidLibXrayLite
+          export ANDROID_NDK_HOME="$NDK_HOME"
+          MOBILE=$(go list -m -f '{{.Version}}' golang.org/x/mobile)
+          go install golang.org/x/mobile/cmd/gomobile@$MOBILE golang.org/x/mobile/cmd/gobind@$MOBILE
+          export PATH=$PATH:$(go env GOPATH)/bin
+          mkdir -p assets data
+          bash gen_assets.sh download
+          cp -v data/*.dat assets/
+          gomobile init
+          go mod tidy
+          gomobile bind -v -androidapi 24 -trimpath -ldflags='-s -w -buildid= -checklinkname=0' ./
+          mkdir -p ${{ github.workspace }}/V2rayNG/app/libs
+          cp -v libv2ray.aar ${{ github.workspace }}/V2rayNG/app/libs/
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6

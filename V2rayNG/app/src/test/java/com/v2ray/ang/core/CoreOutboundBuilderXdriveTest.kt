@@ -1,6 +1,7 @@
 package com.v2ray.ang.core
 
 import com.google.gson.JsonParser
+import com.v2ray.ang.AppConfig
 import com.v2ray.ang.dto.V2rayConfig.OutboundBean
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
@@ -42,6 +43,20 @@ class CoreOutboundBuilderXdriveTest {
         assertEquals(listOf("id", "secret", "refresh"), settings.secrets)
         assertNull(settings.s3)
         assertNull(settings.template)
+    }
+
+    @Test
+    fun yandexDiskPresetEmitsWebdavTemplate() {
+        val settings = requireNotNull(
+            CoreOutboundBuilder.buildXdriveSettings(
+                xdrive(service = AppConfig.XDRIVE_SERVICE_YANDEX_DISK, secrets = "login,apppass")
+            )
+        )
+        assertEquals("template", settings.service)
+        val template = requireNotNull(settings.template)
+        assertEquals("PUT", template.getAsJsonObject("put").get("method").asString)
+        assertEquals("https://webdav.yandex.ru/{folder}/{name}", template.getAsJsonObject("get").get("url").asString)
+        assertEquals(listOf("login", "apppass"), settings.secrets)
     }
 
     @Test

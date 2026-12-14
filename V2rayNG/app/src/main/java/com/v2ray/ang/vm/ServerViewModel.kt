@@ -66,6 +66,10 @@ class ServerViewModel(application: Application) : BaseViewModel(application) {
             toast(R.string.server_lab_xdrive_extra)
             return false
         }
+        xdriveValidationError(config)?.let {
+            toast(it)
+            return false
+        }
         return true
     }
 

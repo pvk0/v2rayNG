@@ -145,6 +145,10 @@
     <string name="server_lab_xdrive_remote_folder">Удалённая папка xdrive</string>
     <string name="server_lab_xdrive_secrets">Секреты xdrive через запятую (Google Drive: ClientID,ClientSecret,RefreshToken; S3: AccessKey,SecretKey[,SessionToken])</string>
     <string name="server_lab_xdrive_extra">Необработанный JSON xdrive Extra, формат: { XDriveObject } (s3, template, xmux…)</string>
+    <string name="toast_xdrive_encryption">XDRIVE требует шифрование VLESS (не none)</string>
+    <string name="toast_xdrive_flow">XDRIVE не поддерживает flow</string>
+    <string name="toast_xdrive_secrets">Неверное количество секретов XDRIVE для выбранного сервиса</string>
+    <string name="toast_xdrive_template">Для сервиса template нужен объект template в XDRIVE Extra</string>
     <string name="server_lab_final_mask">Необработанный JSON FinalMask, формат: { FinalMaskObject }</string>
     <string name="server_lab_ech_config_list" translatable="false">echConfigList</string>
     <string name="server_lab_verify_peer_cert_by_name">Проверять сертификат узла по имени</string>

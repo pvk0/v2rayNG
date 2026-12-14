@@ -2,6 +2,7 @@ package com.v2ray.ang.core
 
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
+import com.google.gson.JsonParser
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.dto.V2rayConfig.OutboundBean
 import com.v2ray.ang.dto.entities.ProfileItem
@@ -446,11 +447,25 @@ object CoreOutboundBuilder {
         if (settings.service.isNullOrBlank() || settings.service == "Google Drive") {
             settings.service = AppConfig.XDRIVE_SERVICE_GOOGLE_DRIVE
         }
+        // Yandex Disk over WebDAV: an app-side preset rendered as Xray-core's "template" service.
+        if (settings.service == AppConfig.XDRIVE_SERVICE_YANDEX_DISK) {
+            settings.service = AppConfig.XDRIVE_SERVICE_TEMPLATE
+            if (settings.template == null) {
+                settings.template = JsonParser.parseString(YANDEX_DISK_TEMPLATE).asJsonObject
+            }
+        }
         profileItem.path?.nullIfBlank()?.let { settings.remoteFolder = it.trim() }
         profileItem.xdriveSecrets?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }?.ifEmpty { null }
             ?.let { settings.secrets = it }
         return settings
     }
+
+    internal fun parseXdriveSecrets(secrets: String?): List<String> =
+        secrets.orEmpty().split(",").map { it.trim() }.filter { it.isNotEmpty() }
+
+    // Yandex Disk over WebDAV, secrets: login, app password. Mirrors yandex_live_test.go in Xray-core.
+    private const val YANDEX_DISK_TEMPLATE =
+                """{"flatten":true,"auth":{"type":"basic","username":"{secret0}","password":"{secret1}"},"put":{"method":"PUT","url":"https://webdav.yandex.ru/{folder}/{name}"},"get":{"method":"GET","url":"https://webdav.yandex.ru/{folder}/{name}"},"delete":{"method":"DELETE","url":"https://webdav.yandex.ru/{folder}/{name}"},"list":{"method":"PROPFIND","url":"https://webdav.yandex.ru/{folder}/","headers":{"Depth":"1"},"namesRegex":"<d:href>[^<]*/([^/<]+)</d:href>"},"retry":{"status":[429,500,502,503]}}"""
 
     /**
      * Mux settings for an xdrive outbound: always enabled, with the user's mux preferences
